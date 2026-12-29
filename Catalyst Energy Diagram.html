@@ -1,0 +1,789 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Catalyst Energy Diagram</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #080808;
+            color: #ffffff;
+        }
+
+        .main-container {
+            width: 100%;
+            padding: 25px 15px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .simulation-card {
+            width: min(100%, 850px);
+            padding: 35px;
+            background: #151515;
+            border: 1px solid #303030;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 27px;
+            font-weight: 500;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+
+        .description {
+            text-align: center;
+            color: #999999;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+
+        .diagram-container {
+            width: 100%;
+            padding: 15px;
+            background: #101010;
+            border: 1px solid #292929;
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        svg {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .axis {
+            stroke: #777777;
+            stroke-width: 1.5;
+        }
+
+        .axis-label {
+            fill: #aaaaaa;
+            font-size: 13px;
+        }
+
+        .uncatalyzed-path {
+            fill: none;
+            stroke: #ef9c49;
+            stroke-width: 4;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: opacity 0.3s ease;
+        }
+
+        .catalyzed-path {
+            fill: none;
+            stroke: #46b9e8;
+            stroke-width: 4;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+        }
+
+        .reference-line {
+            stroke: #555555;
+            stroke-width: 1;
+            stroke-dasharray: 5 5;
+        }
+
+        .energy-marker {
+            stroke-width: 1.5;
+            stroke-dasharray: 4 4;
+            transition: opacity 0.3s ease;
+        }
+
+        .energy-text {
+            font-size: 12px;
+            font-weight: 500;
+            transition: opacity 0.3s ease;
+        }
+
+        .diagram-title {
+            font-size: 13px;
+            font-weight: 500;
+            transition: opacity 0.3s ease;
+        }
+
+        .reaction-point {
+            fill: #ffffff;
+        }
+
+        .controls {
+            margin-top: 25px;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 14px;
+            color: #cccccc;
+        }
+
+        .control-value {
+            color: #46b9e8;
+            font-weight: bold;
+            font-variant-numeric: tabular-nums;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            appearance: none;
+            background: #363636;
+            border-radius: 10px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 19px;
+            height: 19px;
+            border-radius: 50%;
+            background: #46b9e8;
+            border: 3px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(70, 185, 232, 0.3);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #46b9e8;
+            border: 3px solid #ffffff;
+            cursor: pointer;
+        }
+
+        .button-container {
+            display: flex;
+            gap: 12px;
+            margin-top: 22px;
+        }
+
+        button {
+            flex: 1;
+            padding: 13px 15px;
+            border: 1px solid #444444;
+            border-radius: 9px;
+            background: #252525;
+            color: #ffffff;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+        }
+
+        button:hover {
+            background: #333333;
+            border-color: #777777;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        button.active {
+            background: #123448;
+            border-color: #46b9e8;
+            color: #8edbfa;
+        }
+
+        button:focus-visible,
+        input:focus-visible {
+            outline: 2px solid #46b9e8;
+            outline-offset: 4px;
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 25px;
+        }
+
+        .result-box {
+            padding: 17px 10px;
+            text-align: center;
+            background: #101010;
+            border: 1px solid #303030;
+            border-radius: 12px;
+        }
+
+        .result-box span {
+            display: block;
+            color: #999999;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+
+        .result-box strong {
+            font-size: 21px;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .orange {
+            color: #ef9c49;
+        }
+
+        .blue {
+            color: #46b9e8;
+        }
+
+        .green {
+            color: #63d69a;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 22px;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #aaaaaa;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-line {
+            width: 23px;
+            height: 3px;
+            border-radius: 5px;
+        }
+
+        .status {
+            margin-top: 22px;
+            padding: 15px;
+            text-align: center;
+            background: #101010;
+            border: 1px solid #303030;
+            border-radius: 10px;
+            color: #aaaaaa;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .status strong {
+            color: #ffffff;
+        }
+
+        @media (max-width: 600px) {
+            .simulation-card {
+                padding: 25px 15px;
+            }
+
+            h1 {
+                font-size: 22px;
+            }
+
+            .description {
+                font-size: 13px;
+            }
+
+            .diagram-container {
+                padding: 5px;
+            }
+
+            .results {
+                grid-template-columns: 1fr;
+                gap: 9px;
+            }
+
+            .result-box {
+                padding: 13px;
+            }
+
+            .result-box strong {
+                font-size: 19px;
+            }
+
+            .button-container {
+                flex-direction: column;
+            }
+
+            .legend {
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="main-container">
+
+        <section class="simulation-card">
+
+            <h1>Catalyst Energy Diagram</h1>
+
+            <p class="description">
+                Explore how a catalyst lowers activation energy without changing the overall energy difference of a reaction.
+            </p>
+
+            <div class="diagram-container">
+
+                <svg viewBox="0 0 700 390" role="img" aria-label="Reaction energy diagram comparing catalyzed and uncatalyzed reaction pathways">
+
+                    <line x1="75" y1="25" x2="75" y2="325" class="axis"/>
+                    <line x1="75" y1="325" x2="660" y2="325" class="axis"/>
+
+                    <text x="30" y="180" class="axis-label" text-anchor="middle" transform="rotate(-90 30 180)">
+                        Potential Energy
+                    </text>
+
+                    <text x="370" y="370" class="axis-label" text-anchor="middle">
+                        Reaction Progress
+                    </text>
+
+                    <line x1="105" y1="250" x2="630" y2="250" class="reference-line"/>
+                    <line x1="105" y1="295" x2="630" y2="295" class="reference-line"/>
+
+                    <path
+                        id="uncatalyzedPath"
+                        class="uncatalyzed-path"
+                        d=""
+                    />
+
+                    <path
+                        id="catalyzedPath"
+                        class="catalyzed-path"
+                        d=""
+                    />
+
+                    <circle cx="110" cy="250" r="5" class="reaction-point"/>
+                    <circle cx="620" cy="295" r="5" class="reaction-point"/>
+
+                    <text x="110" y="230" fill="#ffffff" font-size="13" text-anchor="middle">
+                        Reactants
+                    </text>
+
+                    <text x="620" y="318" fill="#ffffff" font-size="13" text-anchor="middle">
+                        Products
+                    </text>
+
+                    <line
+                        id="uncatalyzedMarker"
+                        x1="155"
+                        y1="250"
+                        x2="155"
+                        y2="70"
+                        class="energy-marker"
+                        stroke="#ef9c49"
+                    />
+
+                    <line
+                        id="catalyzedMarker"
+                        x1="175"
+                        y1="250"
+                        x2="175"
+                        y2="250"
+                        class="energy-marker"
+                        stroke="#46b9e8"
+                    />
+
+                    <text
+                        id="uncatalyzedLabel"
+                        x="145"
+                        y="160"
+                        fill="#ef9c49"
+                        class="energy-text"
+                        text-anchor="end"
+                    >
+                        Ea = 80
+                    </text>
+
+                    <text
+                        id="catalyzedLabel"
+                        x="185"
+                        y="195"
+                        fill="#46b9e8"
+                        class="energy-text"
+                        text-anchor="start"
+                        opacity="0"
+                    >
+                        Ea = 25
+                    </text>
+
+                    <line
+                        x1="645"
+                        y1="250"
+                        x2="645"
+                        y2="295"
+                        stroke="#63d69a"
+                        stroke-width="2"
+                    />
+
+                    <text
+                        x="635"
+                        y="278"
+                        fill="#63d69a"
+                        font-size="12"
+                        text-anchor="end"
+                    >
+                        ΔH
+                    </text>
+
+                    <text
+                        id="uncatalyzedTitle"
+                        x="445"
+                        y="53"
+                        fill="#ef9c49"
+                        class="diagram-title"
+                        text-anchor="middle"
+                    >
+                        Uncatalyzed
+                    </text>
+
+                    <text
+                        id="catalyzedTitle"
+                        x="285"
+                        y="180"
+                        fill="#46b9e8"
+                        class="diagram-title"
+                        text-anchor="middle"
+                        opacity="0"
+                    >
+                        Catalyzed
+                    </text>
+
+                </svg>
+
+            </div>
+
+            <div class="legend">
+
+                <div class="legend-item">
+                    <span class="legend-line" style="background: #ef9c49;"></span>
+                    Uncatalyzed pathway
+                </div>
+
+                <div class="legend-item">
+                    <span class="legend-line" style="background: #46b9e8;"></span>
+                    Catalyzed pathway
+                </div>
+
+                <div class="legend-item">
+                    <span class="legend-line" style="background: #63d69a;"></span>
+                    Energy difference
+                </div>
+
+            </div>
+
+            <div class="controls">
+
+                <div class="control-label">
+                    <label for="catalystSlider">Catalyst Effectiveness</label>
+                    <span id="effectivenessValue" class="control-value">0%</span>
+                </div>
+
+                <input
+                    type="range"
+                    id="catalystSlider"
+                    min="0"
+                    max="100"
+                    value="0"
+                    step="1"
+                    aria-label="Catalyst effectiveness"
+                >
+
+                <div class="button-container">
+
+                    <button id="addCatalystButton" type="button">
+                        Add Catalyst
+                    </button>
+
+                    <button id="removeCatalystButton" type="button">
+                        Remove Catalyst
+                    </button>
+
+                    <button id="resetButton" type="button">
+                        Reset
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="results">
+
+                <div class="result-box">
+                    <span>Original Activation Energy</span>
+                    <strong class="orange">80 kJ/mol</strong>
+                </div>
+
+                <div class="result-box">
+                    <span>Current Activation Energy</span>
+                    <strong id="currentEnergy" class="blue">80 kJ/mol</strong>
+                </div>
+
+                <div class="result-box">
+                    <span>Overall Energy Change (ΔH)</span>
+                    <strong class="green">-20 kJ/mol</strong>
+                </div>
+
+            </div>
+
+            <div class="status" id="status" aria-live="polite">
+                No catalyst added. The reaction follows the original high-energy pathway.
+            </div>
+
+        </section>
+
+    </main>
+
+    <script>
+        const catalystSlider = document.getElementById("catalystSlider");
+
+        const effectivenessValue = document.getElementById("effectivenessValue");
+
+        const currentEnergy = document.getElementById("currentEnergy");
+
+        const uncatalyzedPath = document.getElementById("uncatalyzedPath");
+
+        const catalyzedPath = document.getElementById("catalyzedPath");
+
+        const uncatalyzedMarker = document.getElementById("uncatalyzedMarker");
+
+        const catalyzedMarker = document.getElementById("catalyzedMarker");
+
+        const uncatalyzedLabel = document.getElementById("uncatalyzedLabel");
+
+        const catalyzedLabel = document.getElementById("catalyzedLabel");
+
+        const uncatalyzedTitle = document.getElementById("uncatalyzedTitle");
+
+        const catalyzedTitle = document.getElementById("catalyzedTitle");
+
+        const status = document.getElementById("status");
+
+        const addCatalystButton = document.getElementById("addCatalystButton");
+
+        const removeCatalystButton = document.getElementById("removeCatalystButton");
+
+        const resetButton = document.getElementById("resetButton");
+
+        const originalEnergy = 80;
+
+        const minimumEnergy = 25;
+
+        const energyScale = 2.25;
+
+        const reactantY = 250;
+
+        const productY = 295;
+
+        function getPeakY(activationEnergy) {
+
+            return reactantY - activationEnergy * energyScale;
+
+        }
+
+        function createReactionPath(activationEnergy) {
+
+            const peakY = getPeakY(activationEnergy);
+
+            return `
+                M 110 ${reactantY}
+                C 200 ${reactantY}, 245 ${peakY}, 365 ${peakY}
+                S 510 ${productY}, 620 ${productY}
+            `;
+
+        }
+
+        function updateMarker(marker, activationEnergy) {
+
+            const peakY = getPeakY(activationEnergy);
+
+            marker.setAttribute("y1", reactantY);
+
+            marker.setAttribute("y2", peakY);
+
+        }
+
+        function updateEnergyLabel(label, activationEnergy, x, anchor) {
+
+            const peakY = getPeakY(activationEnergy);
+
+            const midpoint = (reactantY + peakY) / 2;
+
+            label.setAttribute("x", x);
+
+            label.setAttribute("y", midpoint + 4);
+
+            label.setAttribute("text-anchor", anchor);
+
+            label.textContent = `Ea = ${activationEnergy.toFixed(1)}`;
+
+        }
+
+        function updateSimulation() {
+
+            const effectiveness = Number(catalystSlider.value);
+
+            const activationEnergy =
+                originalEnergy -
+                (originalEnergy - minimumEnergy) * effectiveness / 100;
+
+            const hasCatalyst = effectiveness > 0;
+
+            const peakY = getPeakY(activationEnergy);
+
+            effectivenessValue.textContent = effectiveness + "%";
+
+            currentEnergy.textContent = activationEnergy.toFixed(1) + " kJ/mol";
+
+            uncatalyzedPath.setAttribute(
+                "d",
+                createReactionPath(originalEnergy)
+            );
+
+            catalyzedPath.setAttribute(
+                "d",
+                createReactionPath(activationEnergy)
+            );
+
+            uncatalyzedPath.style.opacity = hasCatalyst ? "0.35" : "1";
+
+            catalyzedPath.style.opacity = hasCatalyst ? "1" : "0";
+
+            updateMarker(
+                uncatalyzedMarker,
+                originalEnergy
+            );
+
+            updateMarker(
+                catalyzedMarker,
+                activationEnergy
+            );
+
+            updateEnergyLabel(
+                uncatalyzedLabel,
+                originalEnergy,
+                145,
+                "end"
+            );
+
+            updateEnergyLabel(
+                catalyzedLabel,
+                activationEnergy,
+                185,
+                "start"
+            );
+
+            uncatalyzedTitle.setAttribute(
+                "y",
+                Math.max(20, getPeakY(originalEnergy) - 18)
+            );
+
+            catalyzedTitle.setAttribute(
+                "y",
+                Math.max(20, peakY - 18)
+            );
+
+            uncatalyzedTitle.style.opacity = "1";
+
+            catalyzedTitle.style.opacity = hasCatalyst ? "1" : "0";
+
+            catalyzedLabel.style.opacity = hasCatalyst ? "1" : "0";
+
+            catalyzedMarker.style.opacity = hasCatalyst ? "1" : "0";
+
+            addCatalystButton.classList.toggle(
+                "active",
+                effectiveness === 100
+            );
+
+            removeCatalystButton.classList.toggle(
+                "active",
+                effectiveness === 0
+            );
+
+            resetButton.classList.remove("active");
+
+            if (effectiveness === 0) {
+
+                status.textContent =
+                    "No catalyst added. The reaction follows the original high-energy pathway.";
+
+            } else if (effectiveness === 100) {
+
+                status.innerHTML =
+                    "<strong>Maximum catalyst effectiveness!</strong> Activation energy has reached its minimum value of 25 kJ/mol. The overall energy change remains unchanged.";
+
+            } else {
+
+                status.innerHTML =
+                    "<strong>Catalyst active.</strong> The activation energy barrier has decreased to " +
+                    activationEnergy.toFixed(1) +
+                    " kJ/mol. The overall energy change remains unchanged.";
+
+            }
+
+        }
+
+        function addCatalyst() {
+
+            catalystSlider.value = 100;
+
+            updateSimulation();
+
+        }
+
+        function removeCatalyst() {
+
+            catalystSlider.value = 0;
+
+            updateSimulation();
+
+        }
+
+        function resetSimulation() {
+
+            catalystSlider.value = 0;
+
+            updateSimulation();
+
+        }
+
+        catalystSlider.addEventListener("input", updateSimulation);
+
+        addCatalystButton.addEventListener("click", addCatalyst);
+
+        removeCatalystButton.addEventListener("click", removeCatalyst);
+
+        resetButton.addEventListener("click", resetSimulation);
+
+        updateSimulation();
+    </script>
+
+</body>
+
+</html>
